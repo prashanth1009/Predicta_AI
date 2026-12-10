@@ -359,10 +359,57 @@ export default function Reports() {
       if (!res?.url) {
         throw new Error('Backend did not return a signed download URL.')
       }
-      window.open(res.url, '_blank', 'noopener,noreferrer')
+      const fileResp = await fetch(res.url)
+      if (!fileResp.ok) {
+        throw new Error(`Unable to fetch report file (${fileResp.status}).`)
+      }
+      const data = await fileResp.json()
+      const lines = [
+        '============================================================',
+        `PREDICTA AI — ANALYTICAL REPORT: ${data.title || report.title}`,
+        '============================================================',
+        `Report ID    : ${data.report_id || report.id}`,
+        `Generated At : ${data.generated_at ? new Date(data.generated_at).toLocaleString() : 'N/A'}`,
+        '',
+      ]
+      if (data.dataset) {
+        lines.push(
+          '--- DATASET SUMMARY ---',
+          `File Name : ${data.dataset.filename || 'N/A'}`,
+          `Rows      : ${data.dataset.rows ?? 'N/A'}`,
+          `Columns   : ${data.dataset.columns ?? 'N/A'}`,
+          '',
+        )
+      }
+      if (data.analysis?.workspace_counts) {
+        const c = data.analysis.workspace_counts
+        lines.push(
+          '--- WORKSPACE SUMMARY ---',
+          `Uploaded Datasets : ${c.datasets ?? 0}`,
+          `Trained ML Models : ${c.machine_learning_models ?? 0}`,
+          `Prediction Runs   : ${c.prediction_results ?? 0}`,
+          '',
+        )
+      }
+      if (data.analysis?.statistics) {
+        lines.push('--- DESCRIPTIVE STATISTICS ---', JSON.stringify(data.analysis.statistics, null, 2), '')
+      }
+      if (data.analysis?.outliers) {
+        lines.push('--- OUTLIER SUMMARY ---', JSON.stringify(data.analysis.outliers, null, 2), '')
+      }
+      const blob = new Blob([lines.join('\n')], { type: 'text/plain;charset=utf-8' })
+      const objectUrl = URL.createObjectURL(blob)
+      const anchor = document.createElement('a')
+      const safeName = String(report.title || 'predicta-report').replace(/[^a-z0-9_-]+/gi, '_')
+      anchor.href = objectUrl
+      anchor.download = `${safeName}_report.txt`
+      document.body.appendChild(anchor)
+      anchor.click()
+      anchor.remove()
+      URL.revokeObjectURL(objectUrl)
       setBanner({
         variant: 'success',
-        text: `Signed download link generated for "${report.title}" (expires in ${res.expires_in ?? 300}s).`,
+        text: `Downloaded "${safeName}_report.txt".`,
       })
     } catch (error) {
       handleApiError(error)

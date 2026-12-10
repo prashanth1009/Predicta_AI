@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -14,8 +15,11 @@ class AppShell extends StatefulWidget {
 class _AppShellState extends State<AppShell> {
   final _api = PredictaApiClient();
   String _healthLabel = 'Checking API...';
+  String _role = 'user';
+  String _email = '';
   bool _isAdmin = false;
   bool _isSuspended = false;
+  StreamSubscription<AuthState>? _authSub;
 
   static const _navItems = [
     ('/dashboard', Icons.dashboard_outlined, 'Dashboard'),
@@ -29,7 +33,17 @@ class _AppShellState extends State<AppShell> {
   @override
   void initState() {
     super.initState();
+    _email = Supabase.instance.client.auth.currentUser?.email ?? '';
     _syncStatus();
+    _authSub = Supabase.instance.client.auth.onAuthStateChange.listen((_) {
+      if (mounted) _syncStatus();
+    });
+  }
+
+  @override
+  void dispose() {
+    _authSub?.cancel();
+    super.dispose();
   }
 
   Future<void> _syncStatus() async {
@@ -47,6 +61,8 @@ class _AppShellState extends State<AppShell> {
       final role = (profile['role'] ?? 'user').toString();
       if (mounted) {
         setState(() {
+          _role = role;
+          _email = profile['email']?.toString() ?? Supabase.instance.client.auth.currentUser?.email ?? '';
           _isAdmin = role == 'admin' || role == 'main_admin';
           _isSuspended = profile['status'] == 'suspended';
         });
@@ -91,8 +107,13 @@ class _AppShellState extends State<AppShell> {
         title: const Text('Predicta AI'),
         actions: [
           Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 12),
+            padding: const EdgeInsets.symmetric(horizontal: 8),
             child: Center(child: Chip(label: Text(_healthLabel, style: const TextStyle(fontSize: 12)))),
+          ),
+          IconButton(
+            onPressed: () => context.go('/profile'),
+            icon: const Icon(Icons.person_outline),
+            tooltip: 'Profile',
           ),
           IconButton(onPressed: _signOut, icon: const Icon(Icons.logout), tooltip: 'Sign out'),
         ],
@@ -100,8 +121,18 @@ class _AppShellState extends State<AppShell> {
       drawer: Drawer(
         child: ListView(
           children: [
-            const DrawerHeader(
-              child: Text('Predicta AI Workspace', style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold)),
+            DrawerHeader(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisAlignment: MainAxisAlignment.end,
+                children: [
+                  const Text('Predicta AI', style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold)),
+                  const SizedBox(height: 6),
+                  Text(_email.isEmpty ? 'Signed in' : _email, style: const TextStyle(fontSize: 13)),
+                  const SizedBox(height: 4),
+                  Chip(label: Text('Role: $_role', style: const TextStyle(fontSize: 11))),
+                ],
+              ),
             ),
             for (final (path, icon, label) in _navItems)
               ListTile(
@@ -115,7 +146,7 @@ class _AppShellState extends State<AppShell> {
               ),
             if (_isAdmin)
               ListTile(
-                leading: const Icon(Icons.admin_panel_settings_outlined),
+                leading: const Icon(Icons.admin_panel_settings_outlined, color: Color(0xFF4CE0B3)),
                 title: const Text('Administration'),
                 selected: location == '/admin',
                 onTap: () {

@@ -24,11 +24,38 @@ class PredictaAiApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    const bgDark = Color(0xFF0B1120);
+    const cardDark = Color(0xFF111A2E);
+    const accentBlue = Color(0xFF5DA8FF);
+
     return MaterialApp.router(
       title: 'Predicta AI',
       debugShowCheckedModeBanner: false,
       theme: ThemeData(
-        colorSchemeSeed: Colors.indigo,
+        brightness: Brightness.dark,
+        scaffoldBackgroundColor: bgDark,
+        colorScheme: ColorScheme.fromSeed(
+          seedColor: accentBlue,
+          brightness: Brightness.dark,
+          surface: cardDark,
+        ),
+        cardTheme: CardThemeData(
+          color: cardDark,
+          elevation: 0,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(14),
+            side: BorderSide(color: Colors.white.withValues(alpha: 0.08)),
+          ),
+        ),
+        appBarTheme: const AppBarTheme(
+          backgroundColor: Color(0xFF0F172A),
+          elevation: 0,
+          surfaceTintColor: Colors.transparent,
+        ),
+        navigationBarTheme: const NavigationBarThemeData(
+          backgroundColor: Color(0xFF0F172A),
+          indicatorColor: Color(0x335DA8FF),
+        ),
         useMaterial3: true,
       ),
       routerConfig: buildAppRouter(),

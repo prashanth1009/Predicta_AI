@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
-import { Bell, Check, LockKeyhole, RefreshCw, ShieldAlert, UserRound } from 'lucide-react'
+import { Bell, Check, LockKeyhole, RefreshCw, UserRound } from 'lucide-react'
 import {
-  adminBootstrapMainAdmin,
   fetchProfileActivity,
   markNotificationRead,
   updateProfileMe,
@@ -37,9 +36,6 @@ export default function Profile() {
   const [confirmPassword, setConfirmPassword] = useState('')
   const [passwordBanner, setPasswordBanner] = useState(null)
   const [passwordBusy, setPasswordBusy] = useState(false)
-
-  const [bootstrapBanner, setBootstrapBanner] = useState(null)
-  const [bootstrapBusy, setBootstrapBusy] = useState(false)
 
   useEffect(() => {
     if (!session) return undefined
@@ -138,24 +134,6 @@ export default function Profile() {
       setPasswordBanner({ variant: 'error', text: error?.message || 'Unable to update password.' })
     } finally {
       setPasswordBusy(false)
-    }
-  }
-
-  async function handleBootstrapMainAdmin() {
-    setBootstrapBusy(true)
-    setBootstrapBanner(null)
-    try {
-      const data = await adminBootstrapMainAdmin(session)
-      await refreshProfile()
-      setBootstrapBanner({
-        variant: 'success',
-        text: `Main Admin provisioned for user ${data.user_id}.`,
-      })
-    } catch (error) {
-      handleApiError(error)
-      setBootstrapBanner({ variant: 'error', text: error.message })
-    } finally {
-      setBootstrapBusy(false)
     }
   }
 
@@ -334,32 +312,6 @@ export default function Profile() {
               description="Notifications and account events will appear here when triggered."
             />
           )}
-        </section>
-
-        <section className="panel stack-md">
-          <div className="section-title-row">
-            <ShieldAlert size={18} />
-            <h2>Initial Main Admin provisioning</h2>
-          </div>
-          <p className="empty-copy">
-            One-time bootstrap verified strictly by the server. Rejected if an administrator already
-            exists or the account is ineligible.
-          </p>
-          <StatusBanner
-            variant={bootstrapBanner?.variant}
-            message={bootstrapBanner?.text}
-            onDismiss={() => setBootstrapBanner(null)}
-          />
-          <div>
-            <button
-              type="button"
-              className="secondary-button"
-              onClick={handleBootstrapMainAdmin}
-              disabled={bootstrapBusy}
-            >
-              {bootstrapBusy ? 'Verifying...' : 'Bootstrap Main Admin'}
-            </button>
-          </div>
         </section>
       </div>
     </div>

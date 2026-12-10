@@ -43,15 +43,14 @@ class _DatasetsPageState extends State<DatasetsPage> {
   }
 
   Future<void> _pickAndUploadCsv() async {
-    final result = await FilePicker.platform.pickFiles(
+    final files = await FilePicker.pickFiles(
       type: FileType.custom,
       allowedExtensions: ['csv'],
-      withData: true,
     );
-    if (result == null || result.files.isEmpty) return;
-    final file = result.files.first;
-    final bytes = file.bytes;
-    if (bytes == null || bytes.isEmpty) {
+    if (files.isEmpty) return;
+    final file = files.first;
+    final bytes = await file.xFile.readAsBytes();
+    if (bytes.isEmpty) {
       setState(() => _statusMessage = 'Selected CSV file is empty.');
       return;
     }
@@ -74,53 +73,76 @@ class _DatasetsPageState extends State<DatasetsPage> {
 
   @override
   Widget build(BuildContext context) {
-    return Column(
-      children: [
-        Padding(
-          padding: const EdgeInsets.all(16),
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+    return RefreshIndicator(
+      onRefresh: _load,
+      child: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 880),
+          child: ListView(
+            padding: const EdgeInsets.all(20),
             children: [
-              Text('Datasets', style: Theme.of(context).textTheme.headlineSmall),
-              FilledButton.icon(
-                onPressed: _uploading ? null : _pickAndUploadCsv,
-                icon: const Icon(Icons.upload_file),
-                label: Text(_uploading ? 'Uploading...' : 'Upload CSV'),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text('Datasets', style: Theme.of(context).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.bold)),
+                      Text('UTF-8 CSV datasets synced with Web', style: TextStyle(color: Colors.white.withValues(alpha: 0.6), fontSize: 13)),
+                    ],
+                  ),
+                  FilledButton.icon(
+                    onPressed: _uploading ? null : _pickAndUploadCsv,
+                    icon: const Icon(Icons.upload_file),
+                    label: Text(_uploading ? 'Uploading...' : 'Upload CSV'),
+                  ),
+                ],
               ),
-            ],
-          ),
-        ),
-        if (_statusMessage != null)
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16),
-            child: Text(_statusMessage!, style: const TextStyle(fontSize: 13)),
-          ),
-        Expanded(
-          child: _loading
-              ? const Center(child: CircularProgressIndicator())
-              : RefreshIndicator(
-                  onRefresh: _load,
-                  child: ListView.builder(
-                    itemCount: _items.length,
-                    itemBuilder: (context, i) {
-                      final ds = Map<String, dynamic>.from(_items[i] as Map);
-                      return ListTile(
-                        leading: const Icon(Icons.table_chart_outlined),
-                        title: Text(ds['filename']?.toString() ?? 'Dataset'),
-                        subtitle: Text('Rows: ${ds['row_count'] ?? '-'} • Cols: ${ds['column_count'] ?? '-'}'),
+              if (_statusMessage != null) ...[
+                const SizedBox(height: 10),
+                Text(_statusMessage!, style: const TextStyle(color: Color(0xFF4CE0B3), fontSize: 13)),
+              ],
+              const SizedBox(height: 16),
+              if (_loading)
+                const Center(child: Padding(padding: EdgeInsets.all(24), child: CircularProgressIndicator()))
+              else if (_items.isEmpty)
+                const Card(
+                  child: Padding(
+                    padding: EdgeInsets.all(28),
+                    child: Column(
+                      children: [
+                        Icon(Icons.storage_outlined, size: 40, color: Color(0xFF5DA8FF)),
+                        SizedBox(height: 10),
+                        Text('No datasets uploaded yet', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
+                        SizedBox(height: 4),
+                        Text('Upload a .csv file to start cleaning data and training models.', style: TextStyle(color: Colors.white60, fontSize: 13)),
+                      ],
+                    ),
+                  ),
+                )
+              else
+                for (final item in _items)
+                  Builder(builder: (context) {
+                    final ds = Map<String, dynamic>.from(item as Map);
+                    return Card(
+                      child: ListTile(
+                        leading: const Icon(Icons.table_chart_outlined, color: Color(0xFF5DA8FF)),
+                        title: Text(ds['filename']?.toString() ?? 'Dataset', style: const TextStyle(fontWeight: FontWeight.w600)),
+                        subtitle: Text('Rows: ${ds['row_count'] ?? '-'} • Columns: ${ds['column_count'] ?? '-'}'),
                         trailing: IconButton(
-                          icon: const Icon(Icons.delete_outline, color: Colors.redAccent),
+                          icon: const Icon(Icons.delete_outline, color: Color(0xFFF87171)),
                           onPressed: () async {
                             await _api.deleteDataset(ds['id'].toString());
                             await _load();
                           },
                         ),
-                      );
-                    },
-                  ),
-                ),
+                      ),
+                    );
+                  }),
+            ],
+          ),
         ),
-      ],
+      ),
     );
   }
 }

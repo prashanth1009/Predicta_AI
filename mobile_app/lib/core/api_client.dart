@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:typed_data';
 import 'package:dio/dio.dart';
 import 'package:supabase_flutter/supabase_flutter.dart' hide MultipartFile;
@@ -107,6 +108,18 @@ class PredictaApiClient {
     }
   }
 
+  Future<Map<String, dynamic>> previewDataset(String datasetId) async {
+    try {
+      final res = await _dio.get(
+        '/api/v1/datasets/$datasetId/preview',
+        options: Options(headers: _authHeaders()),
+      );
+      return Map<String, dynamic>.from(res.data as Map);
+    } on DioException catch (e) {
+      throw _mapError(e);
+    }
+  }
+
   Future<Map<String, dynamic>> uploadDatasetBytes(String filename, Uint8List bytes) async {
     try {
       final form = FormData.fromMap({
@@ -188,6 +201,39 @@ class PredictaApiClient {
     }
   }
 
+  Future<List<dynamic>> listPredictions() async {
+    try {
+      final res = await _dio.get('/api/v1/ml/predictions', options: Options(headers: _authHeaders()));
+      return List<dynamic>.from((res.data as Map)['items'] ?? []);
+    } on DioException catch (e) {
+      throw _mapError(e);
+    }
+  }
+
+  Future<Map<String, dynamic>> getFeatureImportance(String modelId) async {
+    try {
+      final res = await _dio.get(
+        '/api/v1/ml/models/$modelId/feature-importance',
+        options: Options(headers: _authHeaders()),
+      );
+      return Map<String, dynamic>.from(res.data as Map);
+    } on DioException catch (e) {
+      throw _mapError(e);
+    }
+  }
+
+  Future<Map<String, dynamic>> getActualVsPredicted(String modelId) async {
+    try {
+      final res = await _dio.get(
+        '/api/v1/ml/models/$modelId/actual-vs-predicted',
+        options: Options(headers: _authHeaders()),
+      );
+      return Map<String, dynamic>.from(res.data as Map);
+    } on DioException catch (e) {
+      throw _mapError(e);
+    }
+  }
+
   Future<List<dynamic>> listReports() async {
     try {
       final res = await _dio.get('/api/v1/reports', options: Options(headers: _authHeaders()));
@@ -208,6 +254,29 @@ class PredictaApiClient {
     } on DioException catch (e) {
       throw _mapError(e);
     }
+  }
+
+  Future<Map<String, dynamic>> getReportDownloadUrl(String reportId) async {
+    try {
+      final res = await _dio.get(
+        '/api/v1/reports/$reportId/download',
+        options: Options(headers: _authHeaders()),
+      );
+      return Map<String, dynamic>.from(res.data as Map);
+    } on DioException catch (e) {
+      throw _mapError(e);
+    }
+  }
+
+  Future<Map<String, dynamic>> fetchReportJson(String signedUrl) async {
+    final res = await Dio().get<dynamic>(signedUrl);
+    if (res.data is Map) {
+      return Map<String, dynamic>.from(res.data as Map);
+    }
+    if (res.data is String) {
+      return Map<String, dynamic>.from(jsonDecode(res.data as String) as Map);
+    }
+    return {};
   }
 
   Future<List<dynamic>> listNotifications() async {
