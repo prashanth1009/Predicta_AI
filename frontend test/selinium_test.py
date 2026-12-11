@@ -704,7 +704,7 @@ class FrontendTestRunner:
                 self.driver.find_element(By.CSS_SELECTOR, 'button[type="submit"]').click()
                 # Either mismatch banner OR config-required banner (if Supabase unconfigured)
                 banner = WebDriverWait(self.driver, 3).until(
-                    EC.presence_of_element_located((By.CSS_SELECTOR, ".auth-card .status-banner"))
+                    EC.presence_of_element_located((By.CSS_SELECTOR, ".auth-card form .status-banner"))
                 )
                 txt = banner.text
                 if mismatch:
