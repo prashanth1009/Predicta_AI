@@ -36,11 +36,26 @@ def _read_excel_category_rows(xlsx_path: Path) -> list[tuple[str, int, int, int,
     return rows
 
 
+def _read_load_test_summary(xlsx_path: Path) -> list[tuple[str, str]]:
+    if not xlsx_path.is_file():
+        return []
+    wb = load_workbook(xlsx_path, data_only=True)
+    if "Summary" not in wb.sheetnames:
+        return []
+    ws = wb["Summary"]
+    out: list[tuple[str, str]] = []
+    for row in ws.iter_rows(min_row=3, max_row=15, values_only=True):
+        if row and row[0] is not None:
+            out.append((str(row[0]), str(row[1])))
+    return out
+
+
 def main() -> None:
     root = Path(__file__).resolve().parents[2]
     sel_rows = _read_excel_category_rows(root / "frontend test" / "selinium_test_results.xlsx")
     vuln_rows = _read_excel_category_rows(root / "backend test" / "vulnerability_test_results.xlsx")
     appium_rows = _read_excel_category_rows(root / "mobile test" / "appium_test_results.xlsx")
+    load_rows = _read_load_test_summary(root / "backend test" / "load_test_results.xlsx")
 
     pytest_total = int(os.environ.get("PYTEST_TOTAL", "20"))
     pytest_passed = int(os.environ.get("PYTEST_PASSED", "20"))
@@ -104,6 +119,17 @@ def main() -> None:
     lines.append(
         f"| **Total** | **{len(entries)} Categories** | **{grand_total}** | **{grand_passed}** | **{grand_failed}** | **{grand_rate}%** |"
     )
+
+    if load_rows:
+        lines.extend([
+            "",
+            "### Baseline Load Test Results (100 Virtual Users × 60s)",
+            "",
+            "| Metric | Value |",
+            "| --- | --- |",
+        ])
+        for k, v in load_rows:
+            lines.append(f"| {k} | {v} |")
 
     summary_text = "\n".join(lines) + "\n"
     summary_file = os.environ.get("GITHUB_STEP_SUMMARY")
