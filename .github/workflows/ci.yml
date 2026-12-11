@@ -70,7 +70,7 @@ jobs:
         run: |
           python "frontend test/selinium_test.py"
 
-      - name: Run Appium Mobile E2E suite (50 cases)
+      - name: Run Appium Mobile E2E suite (305+ cases)
         run: |
           python "mobile test/appium_test.py"
 
