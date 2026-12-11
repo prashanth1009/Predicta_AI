@@ -25,7 +25,7 @@ jobs:
       - name: Install Python dependencies
         run: |
           python -m pip install --upgrade pip
-          pip install -r requirements.txt selenium openpyxl
+          pip install -r requirements.txt selenium openpyxl Appium-Python-Client
 
       - name: Set up Node.js 22
         uses: actions/setup-node@v4
@@ -70,17 +70,35 @@ jobs:
         run: |
           python "frontend test/selinium_test.py"
 
+      - name: Run Appium Mobile E2E suite (50 cases)
+        run: |
+          python "mobile test/appium_test.py"
+
       - name: Publish CI Summary Table
         if: always()
         run: |
           python .github/scripts/summarize_ci.py
 
-      - name: Upload Excel Test Reports
+      - name: Upload Backend Vulnerability Report
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: predicta-ai-test-reports
-          path: |
-            backend test/vulnerability_test_results.xlsx
-            frontend test/selinium_test_results.xlsx
+          name: backend-vulnerability-test-report
+          path: backend test/vulnerability_test_results.xlsx
+          if-no-files-found: error
+
+      - name: Upload Frontend Selenium Report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: frontend-selenium-test-report
+          path: frontend test/selinium_test_results.xlsx
+          if-no-files-found: error
+
+      - name: Upload Appium Mobile E2E Report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: appium-mobile-test-report
+          path: mobile test/appium_test_results.xlsx
           if-no-files-found: error

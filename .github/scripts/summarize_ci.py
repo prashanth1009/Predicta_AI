@@ -40,6 +40,7 @@ def main() -> None:
     root = Path(__file__).resolve().parents[2]
     sel_rows = _read_excel_category_rows(root / "frontend test" / "selinium_test_results.xlsx")
     vuln_rows = _read_excel_category_rows(root / "backend test" / "vulnerability_test_results.xlsx")
+    appium_rows = _read_excel_category_rows(root / "mobile test" / "appium_test_results.xlsx")
 
     pytest_total = int(os.environ.get("PYTEST_TOTAL", "20"))
     pytest_passed = int(os.environ.get("PYTEST_PASSED", "20"))
@@ -74,6 +75,9 @@ def main() -> None:
             f"{round((flutter_passed / flutter_total) * 100, 1) if flutter_total else 0}%",
         ),
     ]
+
+    for cat, total, passed, failed, rate in appium_rows:
+        entries.append((f"Appium Mobile E2E: {cat}", "mobile test/appium_test.py", total, passed, failed, rate))
 
     for cat, total, passed, failed, rate in vuln_rows:
         entries.append((f"Security: {cat}", "backend test/vulnerability_test.py", total, passed, failed, rate))
