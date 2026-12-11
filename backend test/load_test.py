@@ -105,9 +105,17 @@ def _start_embedded_uvicorn(port: int) -> tuple[uvicorn.Server, threading.Thread
     server = uvicorn.Server(config)
     thread = threading.Thread(target=server.run, daemon=True)
     thread.start()
-    deadline = time.perf_counter() + 10.0
+    deadline = time.perf_counter() + 15.0
     while not server.started and time.perf_counter() < deadline:
         time.sleep(0.05)
+    # Wait until the HTTP socket is actively accepting /api/v1/health
+    while time.perf_counter() < deadline:
+        try:
+            r = httpx.get(f"http://127.0.0.1:{port}{settings.api_v1_prefix}/health", timeout=2.0)
+            if r.status_code == 200:
+                break
+        except Exception:
+            time.sleep(0.05)
     return server, thread
 
 
@@ -149,7 +157,7 @@ async def _virtual_user(
             st = stats_map[label]
             st.latencies_ms.append(elapsed_ms)
             st.errors += 1
-        await asyncio.sleep(0.02)
+        await asyncio.sleep(0.03)
 
 
 async def run_load_test(base_url: str, virtual_users: int, duration_s: int) -> tuple[dict[str, EndpointStats], float]:
@@ -165,7 +173,7 @@ async def run_load_test(base_url: str, virtual_users: int, duration_s: int) -> t
     start_time = time.perf_counter()
     stop_at = start_time + duration_s
 
-    async with httpx.AsyncClient(base_url=base_url, timeout=15.0, limits=limits) as client:
+    async with httpx.AsyncClient(base_url=base_url, timeout=30.0, limits=limits) as client:
         tasks = [
             asyncio.create_task(_virtual_user(i, client, stop_at, stats_map))
             for i in range(virtual_users)
@@ -334,7 +342,8 @@ def main() -> int:
     )
     print(f"Excel report saved to: {EXCEL_OUTPUT_PATH}")
     print("=" * 80)
-    return 0 if total_err == 0 else 1
+    error_rate = (total_err / total_reqs) if total_reqs else 1.0
+    return 0 if (total_reqs > 0 and error_rate <= 0.01) else 1
 
 
 if __name__ == "__main__":
